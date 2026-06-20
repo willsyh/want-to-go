@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Supabase integration ready
+  intl: ^0.20.2
   supabase_flutter: ^2.5.4
 
 dev_dependencies:

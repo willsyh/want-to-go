@@ -127,7 +127,9 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(height: 18),
                           ElevatedButton.icon(
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.pushNamed(context, '/add-destination');
+                            },
                             icon: const Icon(Icons.add_rounded),
                             label: const Text('Add Destination'),
                           ),
