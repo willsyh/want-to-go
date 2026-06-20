@@ -84,6 +84,22 @@ class AuthService {
       'created_at': DateTime.now().toUtc().toIso8601String(),
     });
   }
+
+  // ── Login ─────────────────────────────────────────────────────────────────
+
+  /// Authenticates a user with Supabase Auth using email and password.
+  ///
+  /// Throws an [AuthException] on invalid credentials or an [Exception] on
+  /// network failure.
+  static Future<void> login({
+    required String email,
+    required String password,
+  }) async {
+    await _client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+  }
 }
 
 // ── Friendly error messages ────────────────────────────────────────────────────
@@ -101,6 +117,9 @@ String friendlyAuthError(Object error) {
     }
     if (msg.contains('invalid email')) {
       return 'The email address you entered is not valid.';
+    }
+    if (msg.contains('invalid login credentials')) {
+      return 'Invalid email or password.';
     }
     if (msg.contains('password')) {
       return 'Password is too weak. Please choose a stronger password.';
