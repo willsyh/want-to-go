@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 
@@ -76,12 +77,22 @@ class AuthService {
     //   alter table profiles enable row level security;
     //   create policy "Users manage own profile"
     //     on profiles for all using (auth.uid() = user_id);
+    // Generate a unique username based on the full name.
+    String baseName = fullName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (baseName.isEmpty) baseName = 'user';
+    String randomDigits = (Random().nextInt(9000) + 1000).toString(); // 1000 to 9999
+    String username = '$baseName$randomDigits';
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+
     await _client.from('profiles').upsert({
       'user_id': userId,
       'full_name': fullName,
       'gender': gender,
       'email': email,
-      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'username': username,
+      'username_changed_at': null,
+      'username_change_count': 0,
+      'created_at': nowIso,
     });
   }
 
@@ -99,6 +110,64 @@ class AuthService {
       email: email,
       password: password,
     );
+  }
+
+  // ── Session & Profile ─────────────────────────────────────────────────────
+
+  /// Returns the currently authenticated Supabase user, or null if logged out.
+  static User? get currentUser => _client.auth.currentUser;
+
+  /// Signs out the current user.
+  static Future<void> signOut() async {
+    await _client.auth.signOut();
+  }
+
+  /// Fetches the profile data for the currently logged-in user from the `profiles` table.
+  /// Throws an exception if the user is not logged in or the profile cannot be found.
+  static Future<Map<String, dynamic>> getUserProfile() async {
+    final user = currentUser;
+    if (user == null) throw Exception('User not logged in.');
+
+    return await _client
+        .from('profiles')
+        .select()
+        .eq('user_id', user.id)
+        .single();
+  }
+
+  /// Updates the currently logged-in user's full name in the `profiles` table.
+  static Future<void> updateProfile({required String fullName}) async {
+    final user = currentUser;
+    if (user == null) throw Exception('User not logged in.');
+
+    await _client.from('profiles').update({
+      'full_name': fullName,
+    }).eq('user_id', user.id);
+  }
+
+  /// Checks if a username is available.
+  static Future<bool> isUsernameAvailable(String username) async {
+    final data = await _client
+        .from('profiles')
+        .select('username')
+        .eq('username', username)
+        .maybeSingle();
+    return data == null;
+  }
+
+  /// Updates the currently logged-in user's username.
+  static Future<void> updateUsername({
+    required String username,
+    required int currentChangeCount,
+  }) async {
+    final user = currentUser;
+    if (user == null) throw Exception('User not logged in.');
+
+    await _client.from('profiles').update({
+      'username': username,
+      'username_changed_at': DateTime.now().toUtc().toIso8601String(),
+      'username_change_count': currentChangeCount + 1,
+    }).eq('user_id', user.id);
   }
 }
 

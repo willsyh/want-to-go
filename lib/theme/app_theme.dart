@@ -83,7 +83,7 @@ class AppTheme {
         headlineLarge: TextStyle(
           fontSize: 28,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
+          letterSpacing: 0,
           color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
         ),
         // Section label
@@ -103,7 +103,7 @@ class AppTheme {
         labelLarge: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.3,
+          letterSpacing: 0,
           color: Colors.white,
         ),
       ),
@@ -174,7 +174,7 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.3,
+            letterSpacing: 0,
           ),
         ),
       ),
