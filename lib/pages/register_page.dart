@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
 // ─── Gender enum ──────────────────────────────────────────────────────────────
@@ -27,6 +28,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Gender? _selectedGender;
   bool _showPassword = false;
   bool _showConfirmPassword = false;
+  bool _isLoading = false;
 
   /// Inline error message shown beneath the Gender selector.
   /// SegmentedButton is not a FormField, so we manage its error state manually.
@@ -42,27 +44,50 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   /// Called when the Register button is tapped.
-  /// Validates all fields (including gender) and either shows errors
-  /// or displays a success SnackBar.
-  /// Supabase registration will be wired here in a future PBI.
-  void _onRegister() {
-    // Validate gender separately since SegmentedButton is not a FormField.
+  /// Validates all fields, calls [AuthService.register], then navigates
+  /// to LoginPage on success or shows an error SnackBar on failure.
+  Future<void> _onRegister() async {
+    // Validate gender separately (SegmentedButton is not a FormField).
     final genderError = _selectedGender == null ? 'Please select your gender' : null;
     setState(() => _genderError = genderError);
 
     // Validate all TextFormField widgets.
     final textFieldsValid = _formKey.currentState!.validate();
 
-    if (textFieldsValid && genderError == null) {
-      // TODO: Call Supabase registration service in a future PBI.
+    if (!textFieldsValid || genderError != null) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await AuthService.register(
+        fullName: _fullNameController.text.trim(),
+        gender: _selectedGender!.name, // 'male' or 'female'
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Validation successful. Supabase registration will be implemented next.',
-          ),
+          content: Text('Account created successfully! Please log in.'),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: Color(0xFF2E7D32), // success green
         ),
       );
+
+      Navigator.pushReplacementNamed(context, '/login');
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(friendlyAuthError(error)),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -186,8 +211,17 @@ class _RegisterPageState extends State<RegisterPage> {
 
                 // ── Register button ─────────────────────────────────────────
                 ElevatedButton(
-                  onPressed: _onRegister,
-                  child: const Text('Register'),
+                  onPressed: _isLoading ? null : _onRegister,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Register'),
                 ),
                 const SizedBox(height: 24),
 
