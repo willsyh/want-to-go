@@ -15,7 +15,6 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  // Form key – validation will be wired in a future PBI
   final _formKey = GlobalKey<FormState>();
 
   // Controllers
@@ -29,6 +28,10 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _showPassword = false;
   bool _showConfirmPassword = false;
 
+  /// Inline error message shown beneath the Gender selector.
+  /// SegmentedButton is not a FormField, so we manage its error state manually.
+  String? _genderError;
+
   @override
   void dispose() {
     _fullNameController.dispose();
@@ -38,9 +41,29 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // ── Placeholder submit – Supabase will be wired in a future PBI ───────────
+  /// Called when the Register button is tapped.
+  /// Validates all fields (including gender) and either shows errors
+  /// or displays a success SnackBar.
+  /// Supabase registration will be wired here in a future PBI.
   void _onRegister() {
-    // TODO: validate form and call Supabase registration service
+    // Validate gender separately since SegmentedButton is not a FormField.
+    final genderError = _selectedGender == null ? 'Please select your gender' : null;
+    setState(() => _genderError = genderError);
+
+    // Validate all TextFormField widgets.
+    final textFieldsValid = _formKey.currentState!.validate();
+
+    if (textFieldsValid && genderError == null) {
+      // TODO: Call Supabase registration service in a future PBI.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Validation successful. Supabase registration will be implemented next.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
@@ -51,6 +74,7 @@ class _RegisterPageState extends State<RegisterPage> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -69,15 +93,25 @@ class _RegisterPageState extends State<RegisterPage> {
                   keyboardType: TextInputType.name,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
-                  // validator placeholder
-                  validator: (_) => null,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Full name is required';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
 
                 // ── Gender ──────────────────────────────────────────────────
                 _GenderSelector(
                   selected: _selectedGender,
-                  onChanged: (g) => setState(() => _selectedGender = g),
+                  errorText: _genderError,
+                  onChanged: (g) {
+                    setState(() {
+                      _selectedGender = g;
+                      _genderError = null; // clear error on selection
+                    });
+                  },
                 ),
                 const SizedBox(height: 16),
 
@@ -89,7 +123,15 @@ class _RegisterPageState extends State<RegisterPage> {
                   prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  validator: (_) => null,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Email is required';
+                    }
+                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value.trim())) {
+                      return 'Enter a valid email address';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
 
@@ -97,7 +139,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 _FormTextField(
                   controller: _passwordController,
                   label: 'Password',
-                  hint: 'Minimum 8 characters',
+                  hint: 'Minimum 6 characters',
                   prefixIcon: Icons.lock_outline_rounded,
                   obscureText: !_showPassword,
                   textInputAction: TextInputAction.next,
@@ -105,7 +147,15 @@ class _RegisterPageState extends State<RegisterPage> {
                     isVisible: _showPassword,
                     onTap: () => setState(() => _showPassword = !_showPassword),
                   ),
-                  validator: (_) => null,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Password is required';
+                    }
+                    if (value.length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
 
@@ -122,7 +172,15 @@ class _RegisterPageState extends State<RegisterPage> {
                     onTap: () => setState(
                         () => _showConfirmPassword = !_showConfirmPassword),
                   ),
-                  validator: (_) => null,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Confirm password is required';
+                    }
+                    if (value != _passwordController.text) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 28),
 
@@ -235,20 +293,24 @@ class _FormTextField extends StatelessWidget {
 
 /// Segmented button for gender selection.
 ///
-/// The selected value is surfaced to the parent for future use (budget
-/// visibility is gated by gender in a later PBI – not implemented yet).
+/// [errorText] is shown beneath the button when gender is required but not
+/// selected. The selected value is surfaced to the parent for future use
+/// (budget visibility is gated by gender in a later PBI – not implemented yet).
 class _GenderSelector extends StatelessWidget {
   const _GenderSelector({
     required this.selected,
     required this.onChanged,
+    this.errorText,
   });
 
   final Gender? selected;
   final ValueChanged<Gender> onChanged;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasError = errorText != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,6 +351,19 @@ class _GenderSelector extends StatelessWidget {
             }
           },
         ),
+
+        // Inline error message matching TextFormField error style
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 6),
+            child: Text(
+              errorText!,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
       ],
     );
   }
