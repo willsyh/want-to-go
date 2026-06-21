@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_service.dart';
 import '../services/destination_service.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/place_search_field.dart';
 
 class DestinationDetailPage extends StatefulWidget {
   const DestinationDetailPage({
@@ -154,6 +157,9 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
         destinationId: widget.destinationId,
         placeName: update.placeName,
         address: update.address,
+        placeId: update.placeId,
+        latitude: update.latitude,
+        longitude: update.longitude,
         visitDateTime: update.visitDateTime,
         memo: update.memo.trim().isEmpty ? null : update.memo.trim(),
         budget: update.budget,
@@ -393,6 +399,8 @@ class _DestinationSummary extends StatelessWidget {
     final memo = destination['memo'] as String?;
     final status = destination['status'] as String? ?? '-';
     final budget = destination['budget'];
+    final latitude = _parseDouble(destination['latitude']);
+    final longitude = _parseDouble(destination['longitude']);
     final completedAt = _parseDateTime(destination['completed_at']);
     final visitDateTime = _parseVisitDateTime(destination);
     final visitDate = visitDateTime == null
@@ -452,9 +460,40 @@ class _DestinationSummary extends StatelessWidget {
               label: 'Completed Date',
               value: DateFormat('d MMMM yyyy, hh:mm a').format(completedAt),
             ),
+          if (latitude != null && longitude != null) ...[
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => _openMap(context, latitude, longitude),
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('Open Map'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _openMap(
+    BuildContext context,
+    double latitude,
+    double longitude,
+  ) async {
+    final uri = Uri.parse(
+      'https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=16/$latitude/$longitude',
+    );
+
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open map')),
+        );
+      }
+    }
   }
 
   DateTime? _parseVisitDateTime(Map<String, dynamic> destination) {
@@ -480,6 +519,12 @@ class _DestinationSummary extends StatelessWidget {
     final number = value is num ? value : num.tryParse(value.toString());
     if (number == null) return '-';
     return 'Rp ${NumberFormat.decimalPattern('id_ID').format(number)}';
+  }
+
+  double? _parseDouble(Object? value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
   }
 }
 
@@ -531,6 +576,9 @@ class _EditPlanData {
   const _EditPlanData({
     required this.placeName,
     required this.address,
+    required this.placeId,
+    required this.latitude,
+    required this.longitude,
     required this.visitDateTime,
     required this.memo,
     required this.budget,
@@ -540,6 +588,9 @@ class _EditPlanData {
 
   final String placeName;
   final String address;
+  final String? placeId;
+  final double? latitude;
+  final double? longitude;
   final DateTime visitDateTime;
   final String memo;
   final double? budget;
@@ -588,6 +639,9 @@ class _EditPlanSheetState extends State<_EditPlanSheet> {
   final List<String> _deletedActivityIds = [];
 
   DateTime? _visitDateTime;
+  String? _placeId;
+  double? _latitude;
+  double? _longitude;
 
   @override
   void initState() {
@@ -597,6 +651,9 @@ class _EditPlanSheetState extends State<_EditPlanSheet> {
     _addressController.text = widget.destination['address'] as String? ?? '';
     _memoController.text = widget.destination['memo'] as String? ?? '';
     _visitDateTime = _parseVisitDateTime(widget.destination);
+    _placeId = widget.destination['place_id'] as String?;
+    _latitude = _parseDouble(widget.destination['latitude']);
+    _longitude = _parseDouble(widget.destination['longitude']);
 
     final budget = widget.destination['budget'];
     if (budget != null) {
@@ -712,6 +769,9 @@ class _EditPlanSheetState extends State<_EditPlanSheet> {
       _EditPlanData(
         placeName: _placeNameController.text.trim(),
         address: _addressController.text.trim(),
+        placeId: _placeId,
+        latitude: _latitude,
+        longitude: _longitude,
         visitDateTime: visitDateTime,
         memo: _memoController.text,
         budget: widget.showBudget ? _parseBudget(_budgetController.text) : null,
@@ -746,6 +806,7 @@ class _EditPlanSheetState extends State<_EditPlanSheet> {
                 const SizedBox(height: 18),
                 TextFormField(
                   controller: _placeNameController,
+                  readOnly: true,
                   decoration: const InputDecoration(
                     labelText: 'Place Name',
                     prefixIcon: Icon(Icons.place_outlined),
@@ -758,10 +819,24 @@ class _EditPlanSheetState extends State<_EditPlanSheet> {
                   },
                 ),
                 const SizedBox(height: 14),
+                PlaceSearchField(
+                  initialText: _placeNameController.text,
+                  onPlaceSelected: (place) {
+                    setState(() {
+                      _placeNameController.text = place.placeName;
+                      _addressController.text = place.address;
+                      _placeId = place.placeId;
+                      _latitude = place.latitude;
+                      _longitude = place.longitude;
+                    });
+                  },
+                ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _addressController,
+                  readOnly: true,
                   decoration: const InputDecoration(
-                    labelText: 'Address / Street Name',
+                    labelText: 'Address',
                     prefixIcon: Icon(Icons.location_on_outlined),
                   ),
                   validator: (value) {
@@ -895,6 +970,12 @@ class _EditPlanSheetState extends State<_EditPlanSheet> {
     final number = value is num ? value : num.tryParse(value.toString());
     if (number == null) return '';
     return NumberFormat.decimalPattern('id_ID').format(number);
+  }
+
+  double? _parseDouble(Object? value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
   }
 }
 

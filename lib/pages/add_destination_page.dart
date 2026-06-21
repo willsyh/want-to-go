@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/auth_service.dart';
 import '../services/destination_service.dart';
+import '../services/location_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/place_search_field.dart';
 
 class AddDestinationPage extends StatefulWidget {
   const AddDestinationPage({super.key});
@@ -37,6 +39,7 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
   ];
 
   DateTime? _visitDateTime;
+  PlaceDetails? _selectedPlace;
   int? _selectedBudget;
   bool _isCustomBudgetSelected = false;
   bool _isLoadingGender = true;
@@ -184,6 +187,13 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
 
   Future<void> _onSave() async {
     if (!_formKey.currentState!.validate()) return;
+    final selectedPlace = _selectedPlace;
+    if (selectedPlace == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a destination')),
+      );
+      return;
+    }
     if (_visitDateTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a visit date and time')),
@@ -204,8 +214,11 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
       debugPrint('Things To Do: ${_todoItems()}');
 
       final destinationId = await DestinationService.createDestination(
-        placeName: _placeNameController.text.trim(),
-        address: _addressController.text.trim(),
+        placeName: selectedPlace.placeName,
+        address: selectedPlace.address,
+        placeId: selectedPlace.placeId,
+        latitude: selectedPlace.latitude,
+        longitude: selectedPlace.longitude,
         visitDateTime: _visitDateTime!,
         memo: _memoController.text.trim().isEmpty
             ? null
@@ -274,21 +287,13 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TextFormField(
-                        controller: _placeNameController,
-                        style: textTheme.titleMedium,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Place Name',
-                          hintText: 'e.g. Bali, Japan, Eiffel Tower',
-                          prefixIcon: Icon(Icons.place_outlined),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Place name is required';
-                          }
-                          return null;
+                      PlaceSearchField(
+                        onPlaceSelected: (place) {
+                          setState(() {
+                            _selectedPlace = place;
+                            _placeNameController.text = place.placeName;
+                            _addressController.text = place.address;
+                          });
                         },
                       ),
                       const SizedBox(height: 16),
@@ -296,11 +301,12 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                       TextFormField(
                         controller: _addressController,
                         style: textTheme.titleMedium,
+                        readOnly: true,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Address / Street Name',
-                          hintText: 'e.g. 123 Main St, New York',
+                          labelText: 'Address',
+                          hintText: 'Select a destination first',
                           prefixIcon: Icon(Icons.location_on_outlined),
                         ),
                         validator: (value) {

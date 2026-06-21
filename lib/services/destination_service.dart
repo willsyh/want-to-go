@@ -20,7 +20,7 @@ class DestinationService {
       final result = await _client
           .from('destinations')
           .select(
-            'id, place_name, address, visit_date, visit_datetime, status, rating, created_at',
+            'id, place_name, address, latitude, longitude, place_id, visit_date, visit_datetime, status, rating, created_at',
           )
           .eq('user_id', user.id)
           .order('created_at', ascending: false);
@@ -53,7 +53,7 @@ class DestinationService {
       final result = await _client
           .from('destinations')
           .select(
-            'id, user_id, place_name, address, visit_date, visit_datetime, memo, budget, status, completed_at, completed_note, completed_photo_url, rating',
+            'id, user_id, place_name, address, latitude, longitude, place_id, visit_date, visit_datetime, memo, budget, status, completed_at, completed_note, completed_photo_url, rating',
           )
           .eq('id', id)
           .eq('user_id', user.id)
@@ -219,6 +219,9 @@ class DestinationService {
     required String destinationId,
     required String placeName,
     required String address,
+    required String? placeId,
+    required double? latitude,
+    required double? longitude,
     required DateTime visitDateTime,
     String? memo,
     double? budget,
@@ -229,6 +232,9 @@ class DestinationService {
     final updateData = {
       'place_name': placeName,
       'address': address,
+      'place_id': placeId,
+      'latitude': latitude,
+      'longitude': longitude,
       'visit_date': visitDateTime.toIso8601String().split('T')[0],
       'visit_datetime': visitDateTime.toUtc().toIso8601String(),
       'memo': memo,
@@ -315,6 +321,9 @@ class DestinationService {
   static Future<String> createDestination({
     required String placeName,
     required String address,
+    required String? placeId,
+    required double? latitude,
+    required double? longitude,
     required DateTime visitDateTime,
     String? memo,
     double? budget,
@@ -326,6 +335,9 @@ class DestinationService {
       'user_id': user.id,
       'place_name': placeName,
       'address': address,
+      'place_id': placeId,
+      'latitude': latitude,
+      'longitude': longitude,
       'visit_date': visitDateTime.toIso8601String().split('T')[0],
       'visit_datetime': visitDateTime.toUtc().toIso8601String(),
       'memo': memo,

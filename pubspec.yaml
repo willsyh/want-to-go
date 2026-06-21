@@ -12,9 +12,11 @@ dependencies:
   flutter:
     sdk: flutter
   # Supabase integration ready
+  http: ^1.2.2
   image_picker: ^1.1.2
   intl: ^0.20.2
   supabase_flutter: ^2.5.4
+  url_launcher: ^6.3.1
   freezed_annotation: ^2.4.1 # Added
   json_annotation: ^4.8.1 # Added
 
