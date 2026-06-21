@@ -7,6 +7,7 @@ import 'pages/register_page.dart';
 import 'pages/home_page.dart';
 import 'pages/profile_page.dart';
 import 'pages/add_destination_page.dart';
+import 'pages/destination_detail_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,11 @@ class MyApp extends StatelessWidget {
         '/home': (context) => const HomePage(),
         '/profile': (context) => const ProfilePage(),
         '/add-destination': (context) => const AddDestinationPage(),
+        '/destination-detail': (context) {
+          final destinationId =
+              ModalRoute.of(context)!.settings.arguments as String;
+          return DestinationDetailPage(destinationId: destinationId);
+        },
       },
     );
   }
