@@ -9,7 +9,11 @@ import '../theme/app_theme.dart';
 import '../widgets/place_search_field.dart';
 
 class AddDestinationPage extends StatefulWidget {
-  const AddDestinationPage({super.key});
+  const AddDestinationPage({super.key, this.initialDate});
+
+  /// Optional date to prefill (e.g. when opened from the calendar).
+  /// Must be today or later; past dates are ignored.
+  final DateTime? initialDate;
 
   @override
   State<AddDestinationPage> createState() => _AddDestinationPageState();
@@ -48,7 +52,23 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
   @override
   void initState() {
     super.initState();
+    _visitDateTime = _prefillVisitDateTime(widget.initialDate);
     _loadUserGender();
+  }
+
+  /// Today → next full hour (must be today; otherwise leave empty).
+  /// Future date → 09:00 on that day. Past date → null.
+  static DateTime? _prefillVisitDateTime(DateTime? date) {
+    if (date == null) return null;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    if (day.isBefore(today)) return null;
+    if (day == today) {
+      final nextHour = DateTime(now.year, now.month, now.day, now.hour + 1);
+      return nextHour.day == now.day ? nextHour : null;
+    }
+    return DateTime(day.year, day.month, day.day, 9);
   }
 
   @override

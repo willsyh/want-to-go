@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../services/auth_service.dart';
 import '../services/destination_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/destination_dates.dart';
+import 'add_destination_page.dart';
 import 'destination_detail_page.dart';
+
+const _soonColor = Color(0xFFF59E0B); // amber
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -16,28 +21,17 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   Map<DateTime, List<Map<String, dynamic>>> _eventsByDay = {};
   bool _isLoading = true;
+  bool _isMale = false;
   String? _errorMessage;
 
   CalendarFormat _calendarFormat = CalendarFormat.month;
   DateTime _focusedDay = DateTime.now();
-  DateTime _selectedDay = _dayKey(DateTime.now());
+  DateTime _selectedDay = dayKey(DateTime.now());
 
   @override
   void initState() {
     super.initState();
     _loadDestinations();
-  }
-
-  static DateTime _dayKey(DateTime d) => DateTime(d.year, d.month, d.day);
-
-  static DateTime? _parseVisitDateTime(Map<String, dynamic> destination) {
-    final rawDateTime = destination['visit_datetime'];
-    if (rawDateTime != null) {
-      return DateTime.tryParse(rawDateTime.toString())?.toLocal();
-    }
-    final rawDate = destination['visit_date'];
-    if (rawDate != null) return DateTime.tryParse(rawDate.toString());
-    return null;
   }
 
   Future<void> _loadDestinations() async {
@@ -46,26 +40,32 @@ class _CalendarPageState extends State<CalendarPage> {
       _errorMessage = null;
     });
     try {
-      final all = await DestinationService.fetchDestinations();
+      final results = await Future.wait([
+        DestinationService.fetchDestinations(),
+        AuthService.getUserProfile(),
+      ]);
+      final all = results[0] as List<Map<String, dynamic>>;
+      final profile = results[1] as Map<String, dynamic>;
+
       final grouped = <DateTime, List<Map<String, dynamic>>>{};
       for (final d in all) {
-        final dt = _parseVisitDateTime(d);
+        final dt = parseVisitDateTime(d);
         if (dt == null) continue;
-        grouped.putIfAbsent(_dayKey(dt), () => []).add(d);
+        grouped.putIfAbsent(dayKey(dt), () => []).add(d);
       }
       for (final list in grouped.values) {
-        list.sort((a, b) {
-          final da = _parseVisitDateTime(a)!;
-          final db = _parseVisitDateTime(b)!;
-          return da.compareTo(db);
-        });
+        list.sort(
+          (a, b) => parseVisitDateTime(a)!.compareTo(parseVisitDateTime(b)!),
+        );
       }
       if (!mounted) return;
       setState(() {
         _eventsByDay = grouped;
+        _isMale = (profile['gender'] as String?)?.toLowerCase() == 'male';
         _isLoading = false;
       });
     } catch (e) {
+      debugPrint('CalendarPage load error: $e');
       if (!mounted) return;
       setState(() {
         _errorMessage = 'Gagal memuat destinasi.';
@@ -75,7 +75,10 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   List<Map<String, dynamic>> _eventsFor(DateTime day) =>
-      _eventsByDay[_dayKey(day)] ?? const [];
+      _eventsByDay[dayKey(day)] ?? const [];
+
+  bool get _canAddOnSelectedDay =>
+      !_selectedDay.isBefore(dayKey(DateTime.now()));
 
   void _openDetail(String id) {
     Navigator.push(
@@ -84,6 +87,35 @@ class _CalendarPageState extends State<CalendarPage> {
         builder: (_) => DestinationDetailPage(destinationId: id),
       ),
     ).then((_) => _loadDestinations());
+  }
+
+  Future<void> _addOnSelectedDay() async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddDestinationPage(initialDate: _selectedDay),
+      ),
+    );
+    if (mounted && created == true) _loadDestinations();
+  }
+
+  _MonthSummary _summaryFor(DateTime month) {
+    var planned = 0;
+    var completed = 0;
+    num budget = 0;
+    _eventsByDay.forEach((day, list) {
+      if (day.year != month.year || day.month != month.month) return;
+      for (final d in list) {
+        if (d['status'] == 'completed') {
+          completed++;
+        } else {
+          planned++;
+        }
+        final b = d['budget'];
+        if (b is num) budget += b;
+      }
+    });
+    return _MonthSummary(planned: planned, completed: completed, budget: budget);
   }
 
   @override
@@ -100,6 +132,15 @@ class _CalendarPageState extends State<CalendarPage> {
       appBar: AppBar(
         title: const Text('Kalender Perjalanan'),
       ),
+      floatingActionButton: _canAddOnSelectedDay && _errorMessage == null
+          ? FloatingActionButton(
+              onPressed: _addOnSelectedDay,
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              tooltip: 'Tambah rencana di tanggal ini',
+              child: const Icon(Icons.add_rounded, size: 28),
+            )
+          : null,
       body: _errorMessage != null
           ? Center(
               child: Column(
@@ -118,7 +159,7 @@ class _CalendarPageState extends State<CalendarPage> {
               onRefresh: _loadDestinations,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
                   TableCalendar<Map<String, dynamic>>(
                     firstDay: DateTime(DateTime.now().year - 5),
@@ -135,13 +176,40 @@ class _CalendarPageState extends State<CalendarPage> {
                     selectedDayPredicate: (day) => isSameDay(day, _selectedDay),
                     onDaySelected: (selected, focused) {
                       setState(() {
-                        _selectedDay = _dayKey(selected);
+                        _selectedDay = dayKey(selected);
                         _focusedDay = focused;
                       });
                     },
                     onFormatChanged: (format) =>
                         setState(() => _calendarFormat = format),
-                    onPageChanged: (focused) => _focusedDay = focused,
+                    onPageChanged: (focused) =>
+                        setState(() => _focusedDay = focused),
+                    calendarBuilders: CalendarBuilders(
+                      markerBuilder: (context, day, events) {
+                        if (events.isEmpty) return null;
+                        return Positioned(
+                          bottom: 4,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: events.take(3).map((d) {
+                              final done = d['status'] == 'completed';
+                              return Container(
+                                width: 6,
+                                height: 6,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 1),
+                                decoration: BoxDecoration(
+                                  color: done
+                                      ? AppColors.success
+                                      : AppColors.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        );
+                      },
+                    ),
                     headerStyle: HeaderStyle(
                       titleCentered: true,
                       titleTextStyle: textTheme.titleMedium!.copyWith(
@@ -179,13 +247,18 @@ class _CalendarPageState extends State<CalendarPage> {
                         color: AppColors.primary,
                         shape: BoxShape.circle,
                       ),
-                      markerDecoration: const BoxDecoration(
-                        color: AppColors.primaryPressed,
-                        shape: BoxShape.circle,
-                      ),
-                      markersMaxCount: 3,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  const _MarkerLegend(),
+                  const SizedBox(height: 16),
+                  if (!_isLoading)
+                    _MonthSummaryCard(
+                      month: _focusedDay,
+                      summary: _summaryFor(_focusedDay),
+                      showBudget: _isMale,
+                      isDark: isDark,
+                    ),
                   const SizedBox(height: 20),
                   Text(
                     DateFormat('EEEE, d MMMM yyyy').format(_selectedDay),
@@ -202,19 +275,29 @@ class _CalendarPageState extends State<CalendarPage> {
                   else if (selectedEvents.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Center(
-                        child: Text(
-                          'Tidak ada rencana perjalanan di tanggal ini',
-                          style: textTheme.bodyMedium
-                              ?.copyWith(color: textSecondary),
-                        ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'Tidak ada rencana perjalanan di tanggal ini',
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodyMedium
+                                ?.copyWith(color: textSecondary),
+                          ),
+                          if (_canAddOnSelectedDay) ...[
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: _addOnSelectedDay,
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Tambah rencana'),
+                            ),
+                          ],
+                        ],
                       ),
                     )
                   else
                     ...selectedEvents.map(
                       (d) => _CalendarEventTile(
                         destination: d,
-                        visitDateTime: _parseVisitDateTime(d),
                         isDark: isDark,
                         onTap: () {
                           final id = d['id']?.toString();
@@ -229,16 +312,150 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 }
 
+class _MonthSummary {
+  const _MonthSummary({
+    required this.planned,
+    required this.completed,
+    required this.budget,
+  });
+
+  final int planned;
+  final int completed;
+  final num budget;
+
+  int get total => planned + completed;
+}
+
+class _MarkerLegend extends StatelessWidget {
+  const _MarkerLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    Widget dot(Color c) => Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        dot(AppColors.primary),
+        const SizedBox(width: 6),
+        Text('Planned', style: style),
+        const SizedBox(width: 16),
+        dot(AppColors.success),
+        const SizedBox(width: 6),
+        Text('Completed', style: style),
+      ],
+    );
+  }
+}
+
+class _MonthSummaryCard extends StatelessWidget {
+  const _MonthSummaryCard({
+    required this.month,
+    required this.summary,
+    required this.showBudget,
+    required this.isDark,
+  });
+
+  final DateTime month;
+  final _MonthSummary summary;
+  final bool showBudget;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final budgetText =
+        'Rp ${NumberFormat.decimalPattern('id_ID').format(summary.budget)}';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withAlpha(isDark ? 36 : 20),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ringkasan ${DateFormat('MMMM yyyy').format(month)}',
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _SummaryStat(label: 'Perjalanan', value: '${summary.total}'),
+              _SummaryStat(label: 'Planned', value: '${summary.planned}'),
+              _SummaryStat(label: 'Completed', value: '${summary.completed}'),
+            ],
+          ),
+          if (showBudget) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text('Total budget: ', style: textTheme.bodyMedium),
+                Expanded(
+                  child: Text(
+                    budgetText,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryStat extends StatelessWidget {
+  const _SummaryStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+            ),
+          ),
+          Text(label, style: textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
 class _CalendarEventTile extends StatelessWidget {
   const _CalendarEventTile({
     required this.destination,
-    required this.visitDateTime,
     required this.isDark,
     required this.onTap,
   });
 
   final Map<String, dynamic> destination;
-  final DateTime? visitDateTime;
   final bool isDark;
   final VoidCallback onTap;
 
@@ -248,8 +465,9 @@ class _CalendarEventTile extends StatelessWidget {
     final status = destination['status'] as String? ?? 'planned';
     final isCompleted = status == 'completed';
     final statusColor = isCompleted ? AppColors.success : AppColors.primary;
-    final hasTime = destination['visit_datetime'] != null;
+    final visitDateTime = parseVisitDateTime(destination);
     final address = destination['address']?.toString() ?? '';
+    final soon = isStartingSoon(destination);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -264,8 +482,10 @@ class _CalendarEventTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                width: 0.5,
+                color: soon
+                    ? _soonColor
+                    : (isDark ? AppColors.borderDark : AppColors.borderLight),
+                width: soon ? 1.2 : 0.5,
               ),
             ),
             child: Row(
@@ -274,16 +494,16 @@ class _CalendarEventTile extends StatelessWidget {
                   width: 56,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withAlpha(28),
+                    color: statusColor.withAlpha(28),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    hasTime && visitDateTime != null
-                        ? DateFormat('HH:mm').format(visitDateTime!)
+                    hasVisitTime(destination) && visitDateTime != null
+                        ? DateFormat('HH:mm').format(visitDateTime)
                         : '--:--',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: statusColor,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -313,25 +533,48 @@ class _CalendarEventTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusColor.withAlpha(30),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    isCompleted ? 'Completed' : 'Planned',
-                    style: TextStyle(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _Chip(
+                      text: isCompleted ? 'Completed' : 'Planned',
                       color: statusColor,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
+                    if (soon) ...[
+                      const SizedBox(height: 4),
+                      const _Chip(text: 'Segera', color: _soonColor),
+                    ],
+                  ],
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withAlpha(30),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

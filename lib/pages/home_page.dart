@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../services/auth_service.dart';
 import '../services/destination_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/destination_dates.dart';
 import 'calendar_page.dart';
 import 'destination_detail_page.dart';
 
@@ -27,6 +28,27 @@ class HomePageState extends State<HomePage> {
 
   /// Public entry-point so parent widgets can trigger a refresh.
   void refresh() => _loadDestinations();
+
+  /// The nearest planned trip that hasn't passed yet (date-only trips count
+  /// for the whole day).
+  Map<String, dynamic>? get _nextTrip {
+    final now = DateTime.now();
+    final today = dayKey(now);
+    Map<String, dynamic>? best;
+    DateTime? bestAt;
+    for (final d in _destinations) {
+      final at = parseVisitDateTime(d);
+      if (at == null) continue;
+      final upcoming =
+          hasVisitTime(d) ? !at.isBefore(now) : !dayKey(at).isBefore(today);
+      if (!upcoming) continue;
+      if (bestAt == null || at.isBefore(bestAt)) {
+        best = d;
+        bestAt = at;
+      }
+    }
+    return best;
+  }
 
   Future<void> _loadDestinations() async {
     setState(() {
@@ -139,6 +161,25 @@ class HomePageState extends State<HomePage> {
                                 ),
                               ],
                             ),
+                            if (_nextTrip case final next?) ...[
+                              const SizedBox(height: 20),
+                              _CountdownCard(
+                                destination: next,
+                                isDark: isDark,
+                                onTap: () {
+                                  final id = next['id']?.toString();
+                                  if (id == null) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => DestinationDetailPage(
+                                        destinationId: id,
+                                      ),
+                                    ),
+                                  ).then((_) => _loadDestinations());
+                                },
+                              ),
+                            ],
                             const SizedBox(height: 28),
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
@@ -396,5 +437,108 @@ class _DestinationCard extends StatelessWidget {
       return DateTime.tryParse(rawDate.toString());
     }
     return null;
+  }
+}
+
+class _CountdownCard extends StatelessWidget {
+  const _CountdownCard({
+    required this.destination,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  static const _soonColor = Color(0xFFF59E0B); // amber
+
+  final Map<String, dynamic> destination;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  String _countdownLabel(DateTime at, bool withTime, DateTime now) {
+    final days = dayKey(at).difference(dayKey(now)).inDays;
+    if (withTime) {
+      final diff = at.difference(now);
+      if (diff < const Duration(hours: 1)) return 'Kurang dari 1 jam lagi';
+      if (diff < const Duration(hours: 24)) {
+        return '${diff.inHours} jam lagi';
+      }
+    }
+    if (days <= 0) return 'Hari ini!';
+    if (days == 1) return 'Besok';
+    return '$days hari lagi';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final now = DateTime.now();
+    final at = parseVisitDateTime(destination)!;
+    final withTime = hasVisitTime(destination);
+    final soon = isStartingSoon(destination, now: now);
+    final accent = soon ? _soonColor : AppColors.primary;
+    final when = withTime
+        ? DateFormat('d MMM yyyy, HH:mm').format(at)
+        : DateFormat('d MMM yyyy').format(at);
+    final placeName = destination['place_name']?.toString() ?? '-';
+
+    return Material(
+      color: accent.withAlpha(isDark ? 40 : 24),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  soon
+                      ? Icons.notifications_active_rounded
+                      : Icons.flight_takeoff_rounded,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (soon)
+                      Text(
+                        'Jangan lupa! Perjalananmu segera dimulai',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    Text(
+                      _countdownLabel(at, withTime, now),
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$placeName · $when',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: accent),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
