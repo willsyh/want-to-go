@@ -157,20 +157,23 @@ class _PlaceSearchFieldState extends State<PlaceSearchField> {
             child: Column(
               children: [
                 for (final suggestion in _suggestions)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.place_outlined,
-                      color: AppColors.primary,
+                  Material(
+                    color: Colors.transparent,
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.place_outlined,
+                        color: AppColors.primary,
+                      ),
+                      title: Text(
+                        suggestion.displayName,
+                        style: textTheme.bodyMedium,
+                      ),
+                      subtitle: suggestion.category == null ||
+                              suggestion.category!.isEmpty
+                          ? null
+                          : Text(suggestion.category!),
+                      onTap: () => _selectSuggestion(suggestion),
                     ),
-                    title: Text(
-                      suggestion.displayName,
-                      style: textTheme.bodyMedium,
-                    ),
-                    subtitle: suggestion.category == null ||
-                            suggestion.category!.isEmpty
-                        ? null
-                        : Text(suggestion.category!),
-                    onTap: () => _selectSuggestion(suggestion),
                   ),
               ],
             ),

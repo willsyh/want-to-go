@@ -302,6 +302,82 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
 
   bool get _isCompleted => _destination?['status'] == 'completed';
 
+  bool get _canDelete => !_isCompleted && _destination != null;
+
+  Future<void> _deleteDestination() async {
+    // Show confirmation dialog.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Destination?'),
+        content: const Text(
+          'This action will permanently delete this destination '
+          'and its things to do.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      await DestinationService.deleteDestination(
+        destinationId: widget.destinationId,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Destination deleted'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    } on PostgrestException catch (error) {
+      debugPrint(
+        'Supabase error while deleting destination: '
+        'message=${error.message}, code=${error.code}, '
+        'details=${error.details}, hint=${error.hint}',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete destination: ${error.message}'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Error while deleting destination: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete destination: $error'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final destination = _destination;
@@ -373,6 +449,24 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
                                 ),
                               ),
                             ],
+                            if (_canDelete) ...[
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed:
+                                    _isSaving ? null : _deleteDestination,
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                label: const Text('Delete Destination'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.error,
+                                  side: const BorderSide(
+                                    color: AppColors.error,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -380,6 +474,169 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
     );
   }
 }
+
+// ── Helper functions (top-level, reused across widgets) ─────────────────────
+
+DateTime? _parseVisitDateTimeFromMap(Map<String, dynamic> destination) {
+  final rawDateTime = destination['visit_datetime'];
+  if (rawDateTime != null) {
+    return DateTime.tryParse(rawDateTime.toString())?.toLocal();
+  }
+  final rawDate = destination['visit_date'];
+  if (rawDate != null) {
+    return DateTime.tryParse(rawDate.toString());
+  }
+  return null;
+}
+
+DateTime? _parseDateTimeValue(Object? value) {
+  if (value == null) return null;
+  return DateTime.tryParse(value.toString())?.toLocal();
+}
+
+String _formatRupiahValue(Object value) {
+  final number = value is num ? value : num.tryParse(value.toString());
+  if (number == null) return '-';
+  return 'Rp ${NumberFormat.decimalPattern('id_ID').format(number)}';
+}
+
+double? _parseDoubleValue(Object? value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString());
+}
+
+Future<void> _openMapUrl(
+  BuildContext context,
+  double latitude,
+  double longitude,
+  String? googleMapsUrl,
+) async {
+  final Uri uri;
+  if (googleMapsUrl != null && googleMapsUrl.trim().isNotEmpty) {
+    uri = Uri.parse(googleMapsUrl.trim());
+  } else {
+    uri = Uri.parse(
+      'https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=16/$latitude/$longitude',
+    );
+  }
+
+  if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open map')),
+      );
+    }
+  }
+}
+
+// ── Section header widget ────────────────────────────────────────────────────
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.borderDark : AppColors.borderLight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: textTheme.titleMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+// ── Status chip ──────────────────────────────────────────────────────────────
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (Color bg, Color fg, IconData icon) = switch (status) {
+      'completed' => (
+          const Color(0xFF2E7D32).withAlpha(30),
+          const Color(0xFF2E7D32),
+          Icons.check_circle_rounded,
+        ),
+      'planned' => (
+          AppColors.primary.withAlpha(30),
+          AppColors.primary,
+          Icons.schedule_rounded,
+        ),
+      _ => (
+          isDark
+              ? AppColors.borderDark.withAlpha(80)
+              : AppColors.borderLight.withAlpha(180),
+          isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+          Icons.flag_outlined,
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 6),
+          Text(
+            status[0].toUpperCase() + status.substring(1),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Destination section ──────────────────────────────────────────────────────
 
 class _DestinationSummary extends StatelessWidget {
   const _DestinationSummary({
@@ -393,16 +650,16 @@ class _DestinationSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final placeName = destination['place_name'] as String? ?? 'Untitled';
     final address = destination['address'] as String? ?? '-';
     final memo = destination['memo'] as String?;
-    final status = destination['status'] as String? ?? '-';
+    final status = destination['status'] as String? ?? 'planned';
     final budget = destination['budget'];
-    final latitude = _parseDouble(destination['latitude']);
-    final longitude = _parseDouble(destination['longitude']);
-    final completedAt = _parseDateTime(destination['completed_at']);
-    final visitDateTime = _parseVisitDateTime(destination);
+    final latitude = _parseDoubleValue(destination['latitude']);
+    final longitude = _parseDoubleValue(destination['longitude']);
+    final googleMapsUrl = destination['google_maps_url'] as String?;
+    final completedAt = _parseDateTimeValue(destination['completed_at']);
+    final visitDateTime = _parseVisitDateTimeFromMap(destination);
     final visitDate = visitDateTime == null
         ? destination['visit_date']?.toString() ?? '-'
         : DateFormat('d MMMM yyyy').format(visitDateTime);
@@ -410,121 +667,200 @@ class _DestinationSummary extends StatelessWidget {
         ? '-'
         : DateFormat('hh:mm a').format(visitDateTime);
 
-    return _DetailCard(
-      isDark: isDark,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // ── 📍 Destination ────────────────────────────────────────────────
+        _SectionCard(
+          icon: Icons.place_rounded,
+          title: 'Destination',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                placeName,
+                style: textTheme.headlineLarge?.copyWith(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              _DetailRow(
+                icon: Icons.location_on_outlined,
+                label: 'Address',
+                value: address,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text(
+                    'Status',
+                    style: textTheme.bodyMedium,
+                  ),
+                  const SizedBox(width: 12),
+                  _StatusChip(status: status),
+                ],
+              ),
+              if (status == 'completed' && completedAt != null) ...[
+                const SizedBox(height: 4),
+                _DetailRow(
+                  icon: Icons.check_circle_outline,
+                  label: 'Completed',
+                  value: DateFormat('d MMMM yyyy, hh:mm a').format(completedAt),
+                ),
+              ],
+              if (showBudget) ...[
+                const SizedBox(height: 4),
+                _DetailRow(
+                  icon: Icons.payments_outlined,
+                  label: 'Budget',
+                  value: budget == null ? '-' : _formatRupiahValue(budget),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // ── 📅 Visit Schedule ────────────────────────────────────────────
+        _SectionCard(
+          icon: Icons.calendar_month_rounded,
+          title: 'Visit Schedule',
+          child: Column(
+            children: [
+              _DetailRow(
+                icon: Icons.calendar_today_rounded,
+                label: 'Visit Date',
+                value: visitDate,
+              ),
+              const SizedBox(height: 4),
+              _DetailRow(
+                icon: Icons.schedule_rounded,
+                label: 'Visit Time',
+                value: visitTime,
+              ),
+            ],
+          ),
+        ),
+
+        if (memo != null && memo.trim().isNotEmpty) ...[
+          const SizedBox(height: 16),
+          // ── 📝 Notes ────────────────────────────────────────────────────
+          _SectionCard(
+            icon: Icons.notes_rounded,
+            title: 'Notes',
+            child: Text(
+              memo.trim(),
+              style: textTheme.bodyMedium?.copyWith(
+                fontSize: 14,
+                height: 1.5,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.textPrimaryDark
+                    : AppColors.textPrimaryLight,
+              ),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 16),
+
+        // ── 🗺️ Location ──────────────────────────────────────────────────
+        _LocationSection(
+          latitude: latitude,
+          longitude: longitude,
+          address: address,
+          googleMapsUrl: googleMapsUrl,
+        ),
+      ],
+    );
+  }
+}
+
+// ── Location section ─────────────────────────────────────────────────────────
+
+class _LocationSection extends StatelessWidget {
+  const _LocationSection({
+    required this.latitude,
+    required this.longitude,
+    required this.address,
+    required this.googleMapsUrl,
+  });
+
+  final double? latitude;
+  final double? longitude;
+  final String address;
+  final String? googleMapsUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final hasCoords = latitude != null && longitude != null;
+
+    return _SectionCard(
+      icon: Icons.map_outlined,
+      title: 'Location',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            placeName,
-            style: textTheme.headlineLarge?.copyWith(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 16),
           _DetailRow(
             icon: Icons.location_on_outlined,
-            label: 'Address / Street Name',
+            label: 'Address',
             value: address,
           ),
-          _DetailRow(
-            icon: Icons.calendar_today_rounded,
-            label: 'Visit Date',
-            value: visitDate,
-          ),
-          _DetailRow(
-            icon: Icons.schedule_rounded,
-            label: 'Visit Time',
-            value: visitTime,
-          ),
-          _DetailRow(
-            icon: Icons.notes_rounded,
-            label: 'Memo',
-            value: memo == null || memo.trim().isEmpty ? '-' : memo.trim(),
-          ),
-          if (showBudget)
+          if (hasCoords) ...[
+            const SizedBox(height: 4),
             _DetailRow(
-              icon: Icons.payments_outlined,
-              label: 'Budget',
-              value: budget == null ? '-' : _formatRupiah(budget),
+              icon: Icons.my_location_rounded,
+              label: 'Latitude',
+              value: latitude!.toStringAsFixed(6),
             ),
-          _DetailRow(
-            icon: Icons.flag_outlined,
-            label: 'Status',
-            value: status,
-          ),
-          if (status == 'completed' && completedAt != null)
+            const SizedBox(height: 4),
             _DetailRow(
-              icon: Icons.check_circle_outline,
-              label: 'Completed Date',
-              value: DateFormat('d MMMM yyyy, hh:mm a').format(completedAt),
+              icon: Icons.my_location_rounded,
+              label: 'Longitude',
+              value: longitude!.toStringAsFixed(6),
             ),
-          if (latitude != null && longitude != null) ...[
-            const SizedBox(height: 18),
-            OutlinedButton.icon(
-              onPressed: () => _openMap(context, latitude, longitude),
-              icon: const Icon(Icons.map_outlined),
-              label: const Text('Open Map'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: textTheme.bodyMedium?.color,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Location coordinates are not available.',
+                  style: textTheme.bodyMedium,
+                ),
+              ],
             ),
           ],
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: hasCoords
+                ? () => _openMapUrl(
+                      context,
+                      latitude!,
+                      longitude!,
+                      googleMapsUrl,
+                    )
+                : null,
+            icon: const Icon(Icons.open_in_new_rounded),
+            label: const Text('Open Map'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              side: const BorderSide(color: AppColors.primary),
+              disabledForegroundColor: AppColors.primary.withAlpha(80),
+              disabledMouseCursor: SystemMouseCursors.forbidden,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+          ),
         ],
       ),
     );
-  }
-
-  Future<void> _openMap(
-    BuildContext context,
-    double latitude,
-    double longitude,
-  ) async {
-    final uri = Uri.parse(
-      'https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=16/$latitude/$longitude',
-    );
-
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open map')),
-        );
-      }
-    }
-  }
-
-  DateTime? _parseVisitDateTime(Map<String, dynamic> destination) {
-    final rawDateTime = destination['visit_datetime'];
-    if (rawDateTime != null) {
-      return DateTime.tryParse(rawDateTime.toString())?.toLocal();
-    }
-
-    final rawDate = destination['visit_date'];
-    if (rawDate != null) {
-      return DateTime.tryParse(rawDate.toString());
-    }
-
-    return null;
-  }
-
-  DateTime? _parseDateTime(Object? value) {
-    if (value == null) return null;
-    return DateTime.tryParse(value.toString())?.toLocal();
-  }
-
-  String _formatRupiah(Object value) {
-    final number = value is num ? value : num.tryParse(value.toString());
-    if (number == null) return '-';
-    return 'Rp ${NumberFormat.decimalPattern('id_ID').format(number)}';
-  }
-
-  double? _parseDouble(Object? value) {
-    if (value == null) return null;
-    if (value is num) return value.toDouble();
-    return double.tryParse(value.toString());
   }
 }
 
@@ -988,7 +1324,6 @@ class _CompletedMemorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
     final photoUrl = destination['completed_photo_url'] as String?;
     final note = destination['completed_note'] as String?;
@@ -997,8 +1332,9 @@ class _CompletedMemorySection extends StatelessWidget {
     final hasNote = note != null && note.trim().isNotEmpty;
 
     if (!hasPhoto && rating == null && !hasNote) {
-      return _DetailCard(
-        isDark: isDark,
+      return _SectionCard(
+        icon: Icons.star_rounded,
+        title: 'Memory',
         child: Text(
           'No memory details added',
           style: textTheme.bodyMedium,
@@ -1006,20 +1342,13 @@ class _CompletedMemorySection extends StatelessWidget {
       );
     }
 
-    return _DetailCard(
-      isDark: isDark,
+    return _SectionCard(
+      icon: Icons.star_rounded,
+      title: 'Memory',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Moment Completed',
-            style: textTheme.titleMedium?.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
           if (hasPhoto) ...[
-            const SizedBox(height: 14),
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Image.network(
@@ -1031,11 +1360,11 @@ class _CompletedMemorySection extends StatelessWidget {
             ),
           ],
           if (rating != null) ...[
-            const SizedBox(height: 14),
+            if (hasPhoto) const SizedBox(height: 14),
             _RatingStars(value: rating),
           ],
           if (hasNote) ...[
-            const SizedBox(height: 14),
+            if (hasPhoto || rating != null) const SizedBox(height: 14),
             Text(
               note.trim(),
               style: textTheme.bodyMedium,
@@ -1240,21 +1569,13 @@ class _ThingsToDoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return _DetailCard(
-      isDark: isDark,
+    return _SectionCard(
+      icon: Icons.checklist_rounded,
+      title: 'Things To Do',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Things To Do',
-            style: textTheme.titleMedium?.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 12),
           if (activities.isEmpty)
             Text(
               'No things to do yet',
@@ -1290,44 +1611,22 @@ class _ActivityCheckboxTile extends StatelessWidget {
     final title = activity['title'] as String? ?? '';
     final textTheme = Theme.of(context).textTheme;
 
-    return CheckboxListTile(
-      value: isCompleted,
-      onChanged: isEnabled ? (value) => onChanged(value ?? false) : null,
-      activeColor: AppColors.primary,
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      title: Text(
-        title,
-        style: textTheme.titleMedium?.copyWith(
-          decoration: isCompleted ? TextDecoration.lineThrough : null,
-          color: isCompleted ? Theme.of(context).hintColor : null,
+    return Material(
+      color: Colors.transparent,
+      child: CheckboxListTile(
+        value: isCompleted,
+        onChanged: isEnabled ? (value) => onChanged(value ?? false) : null,
+        activeColor: AppColors.primary,
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text(
+          title,
+          style: textTheme.titleMedium?.copyWith(
+            decoration: isCompleted ? TextDecoration.lineThrough : null,
+            color: isCompleted ? Theme.of(context).hintColor : null,
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _DetailCard extends StatelessWidget {
-  const _DetailCard({
-    required this.child,
-    required this.isDark,
-  });
-
-  final Widget child;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? AppColors.borderDark : AppColors.borderLight,
-        ),
-      ),
-      child: child,
     );
   }
 }

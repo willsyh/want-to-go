@@ -1,27 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'services/supabase_service.dart';
 import 'theme/app_theme.dart';
 import 'pages/splash_page.dart';
 import 'pages/login_page.dart';
 import 'pages/register_page.dart';
-import 'pages/home_page.dart';
-import 'pages/profile_page.dart';
+import 'pages/main_scaffold.dart';
 import 'pages/add_destination_page.dart';
 import 'pages/destination_detail_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialise Supabase.
-  // Replace placeholder credentials in lib/services/supabase_service.dart
-  // with your real project URL and anon key before going live.
   await SupabaseService.initialize();
 
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    final index = prefs.getInt('theme_mode') ?? 2;
+    if (mounted) {
+      setState(() {
+        _themeMode = ThemeMode.values[index];
+      });
+    }
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    setState(() {
+      _themeMode = mode;
+    });
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setInt('theme_mode', mode.index);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,14 +58,13 @@ class MyApp extends StatelessWidget {
       title: 'Want To Go',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode,
       initialRoute: '/splash',
       routes: {
         '/splash': (context) => const SplashPage(),
         '/login': (context) => const LoginPage(),
         '/register': (context) => const RegisterPage(),
-        '/home': (context) => const HomePage(),
-        '/profile': (context) => const ProfilePage(),
+        '/home': (context) => MainScaffold(onThemeChanged: setThemeMode, themeMode: _themeMode),
         '/add-destination': (context) => const AddDestinationPage(),
         '/destination-detail': (context) {
           final destinationId =

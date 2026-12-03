@@ -20,7 +20,7 @@ class DestinationService {
       final result = await _client
           .from('destinations')
           .select(
-            'id, place_name, address, latitude, longitude, place_id, visit_date, visit_datetime, status, rating, created_at',
+            'id, place_name, address, latitude, longitude, place_id, visit_date, visit_datetime, status, rating, budget, created_at',
           )
           .eq('user_id', user.id)
           .order('created_at', ascending: false);
@@ -155,9 +155,8 @@ class DestinationService {
               upsert: true,
             ),
           );
-      final publicUrl = _client.storage
-          .from('destination-memories')
-          .getPublicUrl(path);
+      final publicUrl =
+          _client.storage.from('destination-memories').getPublicUrl(path);
       debugPrint('Completed photo upload succeeded: $publicUrl');
       return publicUrl;
     } on StorageException catch (error, stackTrace) {
@@ -368,6 +367,47 @@ class DestinationService {
       rethrow;
     } catch (error, stackTrace) {
       debugPrint('Destination insert failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Deletes a destination and its associated activities.
+  ///
+  /// Attempts to delete activities first (in case ON DELETE CASCADE is not
+  /// configured), then deletes the destination row itself.
+  static Future<void> deleteDestination({
+    required String destinationId,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw Exception('User not logged in.');
+
+    debugPrint('Deleting destination id=$destinationId for user id=${user.id}');
+
+    try {
+      // Delete activities first to handle tables without CASCADE.
+      await _client
+          .from('activities')
+          .delete()
+          .eq('destination_id', destinationId);
+      debugPrint('Activities deleted for destination_id=$destinationId');
+
+      // Delete the destination row.
+      await _client
+          .from('destinations')
+          .delete()
+          .eq('id', destinationId)
+          .eq('user_id', user.id);
+      debugPrint('Destination deleted id=$destinationId');
+    } on PostgrestException catch (error) {
+      debugPrint(
+        'Supabase destination delete failed: '
+        'message=${error.message}, code=${error.code}, '
+        'details=${error.details}, hint=${error.hint}',
+      );
+      rethrow;
+    } catch (error, stackTrace) {
+      debugPrint('Destination delete failed: $error');
       debugPrintStack(stackTrace: stackTrace);
       rethrow;
     }

@@ -19,11 +19,11 @@ class AppColors {
 
   // ── Backgrounds ───────────────────────────────────────────────────────────
   static const Color backgroundLight = Color(0xFFFFFFFF); // pure white
-  static const Color backgroundDark = Color(0xFF000000);  // pure black
+  static const Color backgroundDark = Color(0xFF000000); // pure black
 
   // ── Surfaces (cards / input fills) ────────────────────────────────────────
-  static const Color surfaceLight = Color(0xFFF5F5F5);
-  static const Color surfaceDark = Color(0xFF1C1C1E);
+  static const Color surfaceLight = Color(0xFFF8F9FB);
+  static const Color surfaceDark = Color(0xFF141414);
 
   // ── Text ─────────────────────────────────────────────────────────────────
   static const Color textPrimaryLight = Color(0xFF111111);
@@ -84,20 +84,39 @@ class AppTheme {
           fontSize: 28,
           fontWeight: FontWeight.w800,
           letterSpacing: 0,
-          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+          color:
+              isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+        ),
+        // Section heading (e.g. "Where are you going?")
+        titleLarge: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0,
+          color:
+              isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
         ),
         // Section label
         titleMedium: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w600,
-          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+          color:
+              isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
         ),
         // Body / helper text
         bodyMedium: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color:
-              isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+          color: isDark
+              ? AppColors.textSecondaryDark
+              : AppColors.textSecondaryLight,
+        ),
+        // Chip / caption text
+        bodySmall: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          color: isDark
+              ? AppColors.textSecondaryDark
+              : AppColors.textSecondaryLight,
         ),
         // Button label
         labelLarge: const TextStyle(
@@ -141,7 +160,9 @@ class AppTheme {
         ),
         labelStyle: TextStyle(
           fontSize: 14,
-          color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+          color: isDark
+              ? AppColors.textSecondaryDark
+              : AppColors.textSecondaryLight,
         ),
         hintStyle: TextStyle(
           fontSize: 14,
@@ -149,12 +170,10 @@ class AppTheme {
               ? AppColors.textSecondaryDark.withAlpha(180)
               : AppColors.textSecondaryLight.withAlpha(180),
         ),
-        prefixIconColor: isDark
-            ? AppColors.textSecondaryDark
-            : AppColors.textSecondaryLight,
-        suffixIconColor: isDark
-            ? AppColors.textSecondaryDark
-            : AppColors.textSecondaryLight,
+        prefixIconColor:
+            isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+        suffixIconColor:
+            isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
         floatingLabelBehavior: FloatingLabelBehavior.auto,
       ),
 
@@ -208,6 +227,21 @@ class AppTheme {
         ),
       ),
 
+      // ── Outlined button ───────────────────────────────────────────────────
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(double.infinity, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+          ),
+        ),
+      ),
+
       // ── Divider ───────────────────────────────────────────────────────────
       dividerColor: isDark ? AppColors.borderDark : AppColors.borderLight,
 
@@ -218,12 +252,14 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         iconTheme: IconThemeData(
-          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+          color:
+              isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
         ),
         titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+          color:
+              isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
         ),
       ),
     );

@@ -26,7 +26,6 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
     5000000,
   ];
   static const _minimumBudget = 50000;
-  static const _maximumBudget = 5000000;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -237,7 +236,8 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
             backgroundColor: Color(0xFF2E7D32),
           ),
         );
-        Navigator.pop(context);
+        debugPrint('Destination created, refreshing HomePage');
+        Navigator.pop(context, true);
       }
     } on PostgrestException catch (e) {
       debugPrint(
@@ -280,7 +280,8 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
                 child: Form(
                   key: _formKey,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -297,7 +298,6 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                         },
                       ),
                       const SizedBox(height: 16),
-
                       TextFormField(
                         controller: _addressController,
                         style: textTheme.titleMedium,
@@ -317,7 +317,6 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                         },
                       ),
                       const SizedBox(height: 16),
-
                       InkWell(
                         onTap: _selectDateTime,
                         borderRadius: BorderRadius.circular(16),
@@ -332,13 +331,15 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                             style: textTheme.titleMedium?.copyWith(
                               color: _visitDateTime == null
                                   ? Theme.of(context).hintColor
-                                  : Theme.of(context).textTheme.titleMedium?.color,
+                                  : Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.color,
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
-
                       TextFormField(
                         controller: _memoController,
                         style: textTheme.titleMedium,
@@ -352,7 +353,6 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-
                       Text(
                         'Things To Do (Optional)',
                         style: textTheme.titleLarge?.copyWith(
@@ -401,7 +401,6 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-
                       if (_isMale) ...[
                         Text(
                           'Estimated Budget (Optional)',
@@ -424,9 +423,7 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                                   color: !_isCustomBudgetSelected &&
                                           _selectedBudget == value
                                       ? Colors.white
-                                      : Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
+                                      : Theme.of(context).colorScheme.onSurface,
                                   fontWeight: FontWeight.w600,
                                 ),
                                 side: BorderSide(
@@ -488,14 +485,11 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                               if (!_isCustomBudgetSelected) return null;
 
                               final budget = _parseBudget(value ?? '');
-                              if (budget == null) {
-                                return 'Custom budget is required';
+                              if (budget == null || budget <= 0) {
+                                return 'Please enter a valid budget amount';
                               }
                               if (budget < _minimumBudget) {
                                 return 'Minimum budget is Rp 50.000';
-                              }
-                              if (budget > _maximumBudget) {
-                                return 'Maximum budget is Rp 5.000.000';
                               }
                               return null;
                             },
@@ -503,9 +497,7 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                         ],
                         const SizedBox(height: 16),
                       ],
-
                       const SizedBox(height: 32),
-
                       ElevatedButton(
                         onPressed: _isSaving ? null : _onSave,
                         child: _isSaving
