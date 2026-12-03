@@ -1,131 +1,231 @@
 <div align="center">
 
-<img src="assets/images/logo.png" alt="Want To Go" width="120" />
+<img src="docs/banner.png" alt="Want To Go — Rencanakan perjalanan impianmu, simpan setiap kenangannya." width="100%" />
 
-# Want To Go
+<br/>
 
-**Catat tempat impianmu, rencanakan perjalanannya, dan simpan kenangannya — semua di satu aplikasi.**
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
+[![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-Places-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org)
 
-![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?logo=supabase&logoColor=white)
-![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-Place%20Search-7EBC6F?logo=openstreetmap&logoColor=white)
+**[Fitur](#-fitur-utama)** · **[Tampilan](#-tampilan-aplikasi)** · **[Arsitektur](#-arsitektur)** · **[Memulai](#-memulai)** · **[Roadmap](#-roadmap)**
 
 </div>
 
 ---
 
-## ✨ Kenapa Want To Go?
+## 📖 Tentang
 
-Punya daftar tempat yang ingin dikunjungi tapi selalu lupa kapan dan berapa budgetnya? **Want To Go** membantu kamu:
+**Want To Go** adalah aplikasi perencana perjalanan pribadi yang menemani seluruh siklus sebuah trip, mulai dari *"suatu hari aku ingin ke sana"* sampai *"ini kenangan dari perjalanan itu"*.
 
-- 📍 **Menemukan tempat** dengan pencarian lokasi dari OpenStreetMap
-- 🗓️ **Menjadwalkan perjalanan** dan melihatnya langsung di kalender
-- ⏳ **Tidak lupa berangkat** berkat hitung mundur dan pengingat di beranda
-- ✅ **Membuat daftar "Things to do"** untuk setiap destinasi
-- 💰 **Mengatur budget** dan melihat ringkasan pengeluaran dalam grafik
-- 📸 **Menyimpan kenangan** — rating, catatan, dan foto setelah perjalanan selesai
+Simpan tempat impian, tetapkan tanggal dan budget, susun daftar aktivitas, lalu pantau semuanya lewat kalender dan hitung mundur. Setelah pulang, abadikan perjalanan dengan rating, catatan, dan foto.
+
+> 💡 Banyak orang punya daftar tempat impian, tapi jarang yang benar-benar pergi ke sana. Want To Go mengubah daftar itu menjadi **rencana yang terjadwal**.
 
 ---
 
-## 📱 Tampilan Aplikasi
+## ✨ Fitur Utama
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/login.png" width="220" /><br/><b>Login</b></td>
-    <td align="center"><img src="docs/screenshots/home.png" width="220" /><br/><b>Home & Hitung Mundur</b></td>
-    <td align="center"><img src="docs/screenshots/calendar.png" width="220" /><br/><b>Kalender Perjalanan</b></td>
+    <td width="50%" valign="top">
+
+### 🗓️ Kalender Perjalanan
+Lihat semua rencana dalam tampilan bulanan, 2 mingguan, atau mingguan. Penanda warna membedakan rencana (🔵) dan perjalanan selesai (🟢). Kamu juga bisa menambah destinasi langsung dari tanggal di kalender dan melihat ringkasan per bulan.
+
+</td>
+    <td width="50%" valign="top">
+
+### ⏳ Hitung Mundur & Pengingat
+Beranda menampilkan perjalanan terdekat: *"Besok"*, *"3 hari lagi"*, *"5 jam lagi"*. Kalau keberangkatan tinggal 24 jam lagi atau kurang, kartunya berubah menjadi pengingat supaya kamu tidak lupa.
+
+</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/add-destination.png" width="220" /><br/><b>Tambah Destinasi</b></td>
-    <td align="center"><img src="docs/screenshots/detail.png" width="220" /><br/><b>Detail Destinasi</b></td>
-    <td align="center"><img src="docs/screenshots/history.png" width="220" /><br/><b>History Kenangan</b></td>
+    <td valign="top">
+
+### 📍 Pencarian Tempat
+Cari destinasi di seluruh dunia dengan **OpenStreetMap Nominatim**. Alamat dan koordinat langsung terisi otomatis.
+
+</td>
+    <td valign="top">
+
+### ✅ Things To Do
+Setiap destinasi punya checklist aktivitas sendiri yang bisa ditambah, diurutkan, dicentang, dan dihapus.
+
+</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/budget-insights.png" width="220" /><br/><b>Budget Insights</b></td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="220" /><br/><b>Settings & Tema</b></td>
-    <td></td>
+    <td valign="top">
+
+### 💰 Budget Insights
+Atur budget dengan nilai preset atau custom, lalu lihat pola pengeluaran perjalananmu dalam grafik interaktif.
+
+</td>
+    <td valign="top">
+
+### 📸 Kenangan Perjalanan
+Tandai trip sebagai selesai, beri rating ⭐, tulis catatan, dan unggah foto. Semuanya tersimpan di halaman **History**.
+
+</td>
+  </tr>
+  <tr>
+    <td valign="top">
+
+### 🌗 Tema Terang & Gelap
+Pilih mode Light, Dark, atau ikuti pengaturan sistem. Pilihanmu tersimpan otomatis.
+
+</td>
+    <td valign="top">
+
+### 🔐 Akun & Profil
+Registrasi dan login aman dengan Supabase Auth, ditambah profil dengan username unik.
+
+</td>
   </tr>
 </table>
 
 ---
 
-## 🚀 Fitur Lengkap
+## 📱 Tampilan Aplikasi
 
-### 🏠 Home
-- Sapaan personal dan daftar **Upcoming Plans**
-- **Kartu hitung mundur** ke perjalanan terdekat ("Besok", "3 hari lagi", "5 jam lagi")
-- **Pengingat otomatis** — kartu berubah oranye saat perjalanan dimulai dalam 24 jam
+<div align="center">
 
-### 🗓️ Kalender Perjalanan
-- Tampilan **bulanan, 2 minggu, atau mingguan**
-- Penanda warna: 🔵 *Planned* · 🟢 *Completed*
-- Ketuk tanggal untuk melihat semua rencana di hari itu
-- **Tambah destinasi langsung dari tanggal** yang dipilih
-- **Ringkasan bulanan**: jumlah perjalanan dan total budget
+| Login | Home | Kalender |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/login.png" width="230" /> | <img src="docs/screenshots/home.png" width="230" /> | <img src="docs/screenshots/calendar.png" width="230" /> |
+| **Tambah Destinasi** | **Detail Destinasi** | **History** |
+| <img src="docs/screenshots/add-destination.png" width="230" /> | <img src="docs/screenshots/detail.png" width="230" /> | <img src="docs/screenshots/history.png" width="230" /> |
+| **Budget Insights** | **Settings** | |
+| <img src="docs/screenshots/budget-insights.png" width="230" /> | <img src="docs/screenshots/settings.png" width="230" /> | |
 
-### 📍 Destinasi
-- Pencarian tempat dengan **OpenStreetMap / Nominatim**
-- Pilih **tanggal & jam** kunjungan
-- Budget **preset** atau **custom**
-- Daftar **Things to do** yang bisa ditambah, dicentang, dan dihapus
-- Edit rencana kapan saja
-
-### 📸 Kenangan & History
-- Tandai perjalanan sebagai **selesai**
-- Beri **rating**, tulis **catatan kenangan**, dan unggah **foto**
-- Semua perjalanan selesai tersimpan rapi di halaman **History**
-
-### 💰 Budget Insights
-- Grafik pengeluaran per bulan
-- Ringkasan total dan rata-rata budget perjalanan
-
-### ⚙️ Settings & Profil
-- Tema **Light / Dark / System**
-- Profil pengguna dengan username
+</div>
 
 ---
 
-## 🛠️ Teknologi
+## 🏗️ Arsitektur
 
-| Bagian | Teknologi |
-| --- | --- |
-| Framework | [Flutter](https://flutter.dev) (Dart 3) |
-| Backend & Auth | [Supabase](https://supabase.com) (Auth, Postgres, Storage) |
-| Pencarian tempat | [OpenStreetMap Nominatim](https://nominatim.org) |
-| Kalender | [table_calendar](https://pub.dev/packages/table_calendar) |
-| Grafik | [fl_chart](https://pub.dev/packages/fl_chart) |
-| Penyimpanan lokal | [shared_preferences](https://pub.dev/packages/shared_preferences) |
+Want To Go memakai arsitektur berlapis yang sederhana. **Pages** (UI) tidak memanggil backend secara langsung, tetapi lewat **Services** sebagai satu pintu akses data.
+
+```mermaid
+flowchart LR
+    subgraph App["📱 Flutter App"]
+        UI["Pages<br/>(Home, Calendar, Detail, ...)"]
+        W["Widgets<br/>(PlaceSearchField)"]
+        S["Services<br/>(Auth, Destination, Location)"]
+        U["Utils<br/>(destination_dates)"]
+        P["Providers<br/>(Theme)"]
+    end
+
+    UI --> W
+    UI --> S
+    UI --> U
+    UI --> P
+    S -->|Auth · Postgres · Storage| SB[("☁️ Supabase")]
+    S -->|Geocoding| OSM["🗺️ OpenStreetMap<br/>Nominatim"]
+    P -->|preferensi tema| SP[("💾 SharedPreferences")]
+```
+
+### Model Data
+
+```mermaid
+erDiagram
+    PROFILES ||--o{ DESTINATIONS : memiliki
+    DESTINATIONS ||--o{ ACTIVITIES : berisi
+
+    PROFILES {
+        uuid user_id PK
+        text full_name
+        text username
+        text email
+        text gender
+        timestamptz username_changed_at
+        int username_change_count
+    }
+    DESTINATIONS {
+        uuid id PK
+        uuid user_id FK
+        text place_name
+        text address
+        float latitude
+        float longitude
+        date visit_date
+        timestamptz visit_datetime
+        numeric budget
+        text memo
+        text status "planned | completed"
+        int rating
+        text completed_note
+        text completed_photo_url
+        timestamptz completed_at
+    }
+    ACTIVITIES {
+        uuid id PK
+        uuid destination_id FK
+        text title
+        int sort_order
+        bool is_completed
+    }
+```
 
 ---
 
-## ▶️ Menjalankan Aplikasi
+## 🛠️ Tech Stack
+
+| Lapisan | Teknologi | Kegunaan |
+| --- | --- | --- |
+| **Framework** | [Flutter](https://flutter.dev) · Dart 3 | UI lintas platform |
+| **Backend** | [Supabase](https://supabase.com) | Auth, database Postgres, storage foto |
+| **Lokasi** | [OpenStreetMap Nominatim](https://nominatim.org) | Pencarian tempat & koordinat |
+| **Kalender** | [`table_calendar`](https://pub.dev/packages/table_calendar) | Tampilan kalender perjalanan |
+| **Grafik** | [`fl_chart`](https://pub.dev/packages/fl_chart) | Visualisasi budget |
+| **Penyimpanan lokal** | [`shared_preferences`](https://pub.dev/packages/shared_preferences) | Preferensi tema |
+| **Media** | [`image_picker`](https://pub.dev/packages/image_picker) | Unggah foto kenangan |
+| **Format** | [`intl`](https://pub.dev/packages/intl) | Format tanggal & mata uang Rupiah |
+
+---
+
+## 🚀 Memulai
 
 ### Prasyarat
-- Flutter SDK 3.x
-- Project [Supabase](https://supabase.com) (gratis) dengan tabel `profiles`, `destinations`, `activities` dan bucket storage `destination-memories`
 
-### Langkah
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.x
+- Akun [Supabase](https://supabase.com) (paket gratis sudah cukup)
+
+### 1. Clone & install
+
 ```bash
-# 1. Clone repository
 git clone https://github.com/willsyh/want-to-go.git
 cd want-to-go
-
-# 2. Install dependency
 flutter pub get
-
-# 3. Isi URL dan anon key Supabase di:
-#    lib/services/supabase_service.dart
-
-# 4. Jalankan
-flutter run
 ```
 
-### Testing
+### 2. Siapkan Supabase
+
+1. Buat project baru di [Supabase Dashboard](https://supabase.com/dashboard).
+2. Buat tabel `profiles`, `destinations`, dan `activities` sesuai [Model Data](#model-data) di atas.
+3. Aktifkan **Row Level Security** agar setiap pengguna hanya bisa mengakses datanya sendiri (`user_id = auth.uid()`).
+4. Buat bucket storage bernama **`destination-memories`** untuk foto kenangan.
+5. Salin **Project URL** dan **anon public key** dari *Project Settings → API* ke [`lib/services/supabase_service.dart`](lib/services/supabase_service.dart).
+
+### 3. Jalankan
+
 ```bash
-flutter test                      # unit & widget test
-flutter test integration_test     # integration test Sprint 1
+flutter run              # perangkat default
+flutter run -d windows   # desktop Windows
 ```
+
+---
+
+## 🧪 Testing
+
+```bash
+flutter test                    # unit & widget test
+flutter test integration_test   # integration test end-to-end Sprint 1
+```
+
+Hasil pengujian Sprint 1 terdokumentasi di [`TESTING_SPRINT_1.md`](TESTING_SPRINT_1.md) dan [`TESTING_SPRINT_1_FEMALE.md`](TESTING_SPRINT_1_FEMALE.md): **18 skenario**, mulai dari registrasi sampai Budget Insights.
 
 ---
 
@@ -133,19 +233,58 @@ flutter test integration_test     # integration test Sprint 1
 
 ```
 lib/
-├── main.dart
-├── pages/        # Halaman: home, calendar, add/detail destination, history, budget, settings, auth
-├── services/     # Supabase, auth, destination, pencarian lokasi
-├── providers/    # State tema
-├── theme/        # Warna & tema aplikasi
-├── utils/        # Helper tanggal
-└── widgets/      # Komponen reusable (place search field)
+├── main.dart                  # Entry point, routing & tema
+├── pages/                     # Layar aplikasi
+│   ├── home_page.dart             · Upcoming plans & hitung mundur
+│   ├── calendar_page.dart         · Kalender perjalanan
+│   ├── add_destination_page.dart  · Form destinasi baru
+│   ├── destination_detail_page.dart · Detail, edit & selesaikan trip
+│   ├── history_page.dart          · Kenangan perjalanan
+│   ├── budget_insights_page.dart  · Grafik budget
+│   └── settings_page.dart         · Tema & akun
+├── services/                  # Akses Supabase & API eksternal
+├── providers/                 # State management (tema)
+├── theme/                     # Palet warna & ThemeData
+├── utils/                     # Helper tanggal
+└── widgets/                   # Komponen UI reusable
 ```
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Registrasi, login & profil pengguna
+- [x] Pencarian tempat dengan OpenStreetMap
+- [x] Buat, edit & selesaikan destinasi
+- [x] Things to do per destinasi
+- [x] Rating, catatan & foto kenangan
+- [x] History & Budget Insights
+- [x] Tema Light / Dark / System
+- [x] Kalender perjalanan dengan ringkasan bulanan
+- [x] Hitung mundur & pengingat di beranda
+- [ ] Notifikasi push sebelum keberangkatan
+- [ ] Perjalanan multi-hari (tanggal mulai–selesai)
+- [ ] Peta interaktif semua destinasi
+- [ ] Dukungan Android & iOS
+- [ ] Berbagi rencana perjalanan dengan teman
+
+---
+
+## 🤝 Kontribusi
+
+Kontribusi sangat terbuka! Alur kerja project ini:
+
+1. Buat branch dari `main` dengan format **`WAN-<nomor>-<deskripsi>`**, contoh: `WAN-6-Notifikasi`.
+2. Commit perubahan dengan pesan yang jelas.
+3. Pastikan `flutter analyze` dan `flutter test` lolos.
+4. Buka Pull Request ke `main`.
 
 ---
 
 <div align="center">
 
-Dibuat dengan 💙 menggunakan Flutter
+**Want To Go** — dibuat dengan 💙 menggunakan Flutter oleh [@willsyh](https://github.com/willsyh)
+
+<sub>Kalau project ini bermanfaat, beri ⭐ di repository ini!</sub>
 
 </div>
