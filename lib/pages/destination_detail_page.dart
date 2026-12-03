@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import '../services/destination_service.dart';
 import '../services/location_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/trip_share.dart';
 import '../widgets/place_search_field.dart';
 
 class DestinationDetailPage extends StatefulWidget {
@@ -385,6 +386,21 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Destination Detail'),
+        actions: [
+          if (destination != null)
+            Builder(
+              builder: (buttonContext) => IconButton(
+                tooltip: 'Bagikan',
+                icon: const Icon(Icons.share_rounded),
+                onPressed: () => shareTrip(
+                  buttonContext,
+                  destination,
+                  activities: _activities,
+                  includeBudget: _isMale,
+                ),
+              ),
+            ),
+        ],
       ),
       body: SafeArea(
         child: _isLoading

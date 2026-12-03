@@ -45,14 +45,14 @@ Beranda menampilkan perjalanan terdekat: *"Besok"*, *"3 hari lagi"*, *"5 jam lag
   <tr>
     <td valign="top">
 
-### 📍 Pencarian Tempat
-Cari destinasi di seluruh dunia dengan **OpenStreetMap Nominatim**. Alamat dan koordinat langsung terisi otomatis.
+### 🗺️ Peta & Pencarian Tempat
+Cari destinasi di seluruh dunia dengan **OpenStreetMap Nominatim**, lalu lihat semua destinasimu di **peta interaktif** dengan filter Planned / Completed.
 
 </td>
     <td valign="top">
 
-### ✅ Things To Do
-Setiap destinasi punya checklist aktivitas sendiri yang bisa ditambah, diurutkan, dicentang, dan dihapus.
+### ✅ Things To Do & Berbagi
+Setiap destinasi punya checklist aktivitasnya sendiri. Bagikan rencana lengkap ke WhatsApp atau aplikasi lain dengan satu ketukan.
 
 </td>
   </tr>
@@ -179,6 +179,8 @@ erDiagram
 | **Backend** | [Supabase](https://supabase.com) | Auth, database Postgres, storage foto |
 | **Lokasi** | [OpenStreetMap Nominatim](https://nominatim.org) | Pencarian tempat & koordinat |
 | **Kalender** | [`table_calendar`](https://pub.dev/packages/table_calendar) | Tampilan kalender perjalanan |
+| **Peta** | [`flutter_map`](https://pub.dev/packages/flutter_map) | Peta interaktif berbasis OpenStreetMap |
+| **Berbagi** | [`share_plus`](https://pub.dev/packages/share_plus) | Share sheet bawaan sistem |
 | **Grafik** | [`fl_chart`](https://pub.dev/packages/fl_chart) | Visualisasi budget |
 | **Penyimpanan lokal** | [`shared_preferences`](https://pub.dev/packages/shared_preferences) | Preferensi tema |
 | **Media** | [`image_picker`](https://pub.dev/packages/image_picker) | Unggah foto kenangan |
@@ -214,6 +216,7 @@ flutter pub get
 ```bash
 flutter run              # perangkat default
 flutter run -d windows   # desktop Windows
+flutter build apk        # APK Android
 ```
 
 ---
@@ -237,6 +240,7 @@ lib/
 ├── pages/                     # Layar aplikasi
 │   ├── home_page.dart             · Upcoming plans & hitung mundur
 │   ├── calendar_page.dart         · Kalender perjalanan
+│   ├── map_page.dart              · Peta semua destinasi
 │   ├── add_destination_page.dart  · Form destinasi baru
 │   ├── destination_detail_page.dart · Detail, edit & selesaikan trip
 │   ├── history_page.dart          · Kenangan perjalanan
@@ -262,11 +266,11 @@ lib/
 - [x] Tema Light / Dark / System
 - [x] Kalender perjalanan dengan ringkasan bulanan
 - [x] Hitung mundur & pengingat di beranda
+- [x] Peta interaktif semua destinasi
+- [x] Berbagi rencana perjalanan dengan teman
+- [x] Dukungan Android & iOS
 - [ ] Notifikasi push sebelum keberangkatan
 - [ ] Perjalanan multi-hari (tanggal mulai–selesai)
-- [ ] Peta interaktif semua destinasi
-- [ ] Dukungan Android & iOS
-- [ ] Berbagi rencana perjalanan dengan teman
 
 ---
 

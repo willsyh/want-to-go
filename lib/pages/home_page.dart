@@ -5,6 +5,7 @@ import '../services/destination_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/destination_dates.dart';
 import 'calendar_page.dart';
+import 'map_page.dart';
 import 'destination_detail_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -28,6 +29,13 @@ class HomePageState extends State<HomePage> {
 
   /// Public entry-point so parent widgets can trigger a refresh.
   void refresh() => _loadDestinations();
+
+  void _openPage(Widget page) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    ).then((_) => _loadDestinations());
+  }
 
   /// The nearest planned trip that hasn't passed yet (date-only trips count
   /// for the whole day).
@@ -135,29 +143,16 @@ class HomePageState extends State<HomePage> {
                                     ],
                                   ),
                                 ),
-                                Material(
-                                  color: AppColors.primary.withAlpha(28),
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => const CalendarPage(),
-                                        ),
-                                      ).then((_) => _loadDestinations());
-                                    },
-                                    child: const SizedBox(
-                                      width: 44,
-                                      height: 44,
-                                      child: Icon(
-                                        Icons.calendar_month_rounded,
-                                        color: AppColors.primary,
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ),
+                                _HeaderIconButton(
+                                  icon: Icons.map_rounded,
+                                  tooltip: 'Peta destinasi',
+                                  onTap: () => _openPage(const MapPage()),
+                                ),
+                                const SizedBox(width: 8),
+                                _HeaderIconButton(
+                                  icon: Icons.calendar_month_rounded,
+                                  tooltip: 'Kalender perjalanan',
+                                  onTap: () => _openPage(const CalendarPage()),
                                 ),
                               ],
                             ),
@@ -536,6 +531,38 @@ class _CountdownCard extends StatelessWidget {
               ),
               Icon(Icons.chevron_right_rounded, color: accent),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.primary.withAlpha(28),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: AppColors.primary, size: 24),
           ),
         ),
       ),
