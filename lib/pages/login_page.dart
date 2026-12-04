@@ -18,6 +18,10 @@ class _LoginPageState extends State<LoginPage> {
   bool _showPassword = false;
   bool _isLoading = false;
 
+  /// Errors are only shown after the first submit attempt, so typing in one
+  /// field doesn't flag the other fields the user hasn't reached yet.
+  bool _submitAttempted = false;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -26,6 +30,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _onLogin() async {
+    if (!_submitAttempted) setState(() => _submitAttempted = true);
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -69,7 +74,9 @@ class _LoginPageState extends State<LoginPage> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
           child: Form(
             key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

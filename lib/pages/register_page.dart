@@ -30,6 +30,10 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _showConfirmPassword = false;
   bool _isLoading = false;
 
+  /// Errors are only shown after the first submit attempt, so typing in one
+  /// field doesn't flag the other fields the user hasn't reached yet.
+  bool _submitAttempted = false;
+
   /// Inline error message shown beneath the Gender selector.
   /// SegmentedButton is not a FormField, so we manage its error state manually.
   String? _genderError;
@@ -47,6 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
   /// Validates all fields, calls [AuthService.register], then navigates
   /// to LoginPage on success or shows an error SnackBar on failure.
   Future<void> _onRegister() async {
+    if (!_submitAttempted) setState(() => _submitAttempted = true);
     // Validate gender separately (SegmentedButton is not a FormField).
     final genderError = _selectedGender == null ? 'Please select your gender' : null;
     setState(() => _genderError = genderError);
@@ -99,7 +104,9 @@ class _RegisterPageState extends State<RegisterPage> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Form(
             key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
+            autovalidateMode: _submitAttempted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
