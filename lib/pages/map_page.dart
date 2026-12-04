@@ -211,27 +211,38 @@ class _MapPageState extends State<MapPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final f in _StatusFilter.values)
-                      ChoiceChip(
-                        label: Text(switch (f) {
-                          _StatusFilter.all => 'Semua (${_points.length})',
-                          _StatusFilter.planned =>
-                            'Planned (${_points.where((p) => !p.isCompleted).length})',
-                          _StatusFilter.completed =>
-                            'Completed (${_points.where((p) => p.isCompleted).length})',
-                        }),
-                        selected: _filter == f,
-                        onSelected: (_) => _setFilter(f),
-                        selectedColor: AppColors.primary.withAlpha(60),
-                        backgroundColor: isDark
-                            ? AppColors.surfaceDark
-                            : AppColors.backgroundLight,
-                        elevation: 2,
-                      ),
-                  ],
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    children: [
+                      for (final f in _StatusFilter.values) ...[
+                        _FilterChip(
+                          label: switch (f) {
+                            _StatusFilter.all => 'Semua',
+                            _StatusFilter.planned => 'Planned',
+                            _StatusFilter.completed => 'Completed',
+                          },
+                          count: switch (f) {
+                            _StatusFilter.all => _points.length,
+                            _StatusFilter.planned =>
+                              _points.where((p) => !p.isCompleted).length,
+                            _StatusFilter.completed =>
+                              _points.where((p) => p.isCompleted).length,
+                          },
+                          dotColor: switch (f) {
+                            _StatusFilter.all => null,
+                            _StatusFilter.planned => AppColors.primary,
+                            _StatusFilter.completed => AppColors.success,
+                          },
+                          selected: _filter == f,
+                          isDark: isDark,
+                          onTap: () => _setFilter(f),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
                 ),
                 if (_withoutLocation > 0) ...[
                   const SizedBox(height: 8),
@@ -285,6 +296,94 @@ class _MapPageState extends State<MapPage> {
         ],
       ),
       body: body,
+    );
+  }
+}
+
+/// Pill-shaped filter button with strong contrast in both themes:
+/// selected = white text on primary blue, unselected = theme text on surface.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+    this.dotColor,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback onTap;
+  final Color? dotColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected
+        ? Colors.white
+        : (isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight);
+    final bg = selected
+        ? AppColors.primary
+        : (isDark ? AppColors.surfaceDark : AppColors.backgroundLight);
+
+    return Material(
+      color: bg,
+      elevation: 3,
+      shadowColor: Colors.black54,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected
+              ? AppColors.primary
+              : (isDark ? AppColors.borderDark : AppColors.borderLight),
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dotColor != null) ...[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: selected ? Colors.white : dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? Colors.white.withAlpha(60)
+                      : AppColors.primary.withAlpha(36),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$count',
+                  style: TextStyle(
+                    color: selected ? Colors.white : AppColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

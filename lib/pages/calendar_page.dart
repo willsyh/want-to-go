@@ -167,6 +167,10 @@ class _CalendarPageState extends State<CalendarPage> {
                     focusedDay: _focusedDay,
                     calendarFormat: _calendarFormat,
                     startingDayOfWeek: StartingDayOfWeek.monday,
+                    // Taller rows + smaller day circles leave room for the
+                    // event dots underneath, so they stay visible on the
+                    // selected/today circle.
+                    rowHeight: 58,
                     availableCalendarFormats: const {
                       CalendarFormat.month: 'Month',
                       CalendarFormat.twoWeeks: '2 weeks',
@@ -188,7 +192,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       markerBuilder: (context, day, events) {
                         if (events.isEmpty) return null;
                         return Positioned(
-                          bottom: 4,
+                          bottom: 2,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: events.take(3).map((d) {
@@ -233,6 +237,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     ),
                     calendarStyle: CalendarStyle(
                       outsideDaysVisible: false,
+                      cellMargin: const EdgeInsets.fromLTRB(9, 6, 9, 12),
                       defaultTextStyle: TextStyle(color: textPrimary),
                       weekendTextStyle: TextStyle(color: textPrimary),
                       todayDecoration: BoxDecoration(

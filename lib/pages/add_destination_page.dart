@@ -49,6 +49,10 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
   bool _isMale = false;
   bool _isSaving = false;
 
+  /// Errors are only shown after the first save attempt, so typing in the
+  /// place search doesn't flag the still-empty address field.
+  bool _submitAttempted = false;
+
   @override
   void initState() {
     super.initState();
@@ -205,6 +209,7 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
   }
 
   Future<void> _onSave() async {
+    if (!_submitAttempted) setState(() => _submitAttempted = true);
     if (!_formKey.currentState!.validate()) return;
     final selectedPlace = _selectedPlace;
     if (selectedPlace == null) {
@@ -304,7 +309,9 @@ class _AddDestinationPageState extends State<AddDestinationPage> {
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
                 child: Form(
                   key: _formKey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  autovalidateMode: _submitAttempted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

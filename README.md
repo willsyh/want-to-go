@@ -90,15 +90,19 @@ Registrasi dan login aman dengan Supabase Auth, ditambah profil dengan username 
 
 ## 📱 Tampilan Aplikasi
 
+> Semua screenshot diambil otomatis dari aplikasi yang berjalan dengan data sungguhan oleh [integration test](integration_test/feature_showcase_test.dart).
+
 <div align="center">
 
-| Login | Home | Kalender |
+| Home & Pengingat | Kalender | Peta Destinasi |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/login.png" width="230" /> | <img src="docs/screenshots/home.png" width="230" /> | <img src="docs/screenshots/calendar.png" width="230" /> |
-| **Tambah Destinasi** | **Detail Destinasi** | **History** |
-| <img src="docs/screenshots/add-destination.png" width="230" /> | <img src="docs/screenshots/detail.png" width="230" /> | <img src="docs/screenshots/history.png" width="230" /> |
-| **Budget Insights** | **Settings** | |
-| <img src="docs/screenshots/budget-insights.png" width="230" /> | <img src="docs/screenshots/settings.png" width="230" /> | |
+| <img src="docs/screenshots/home.png" width="230" /> | <img src="docs/screenshots/calendar.png" width="230" /> | <img src="docs/screenshots/map.png" width="230" /> |
+| **Tambah Destinasi** | **Detail Destinasi** | **Trip Selesai** |
+| <img src="docs/screenshots/add-destination.png" width="230" /> | <img src="docs/screenshots/detail.png" width="230" /> | <img src="docs/screenshots/detail-completed.png" width="230" /> |
+| **History Kenangan** | **Budget Insights** | **Settings** |
+| <img src="docs/screenshots/history.png" width="230" /> | <img src="docs/screenshots/budget-insights.png" width="230" /> | <img src="docs/screenshots/settings.png" width="230" /> |
+| **Profil** | **Mode Terang** | **Login** |
+| <img src="docs/screenshots/profile.png" width="230" /> | <img src="docs/screenshots/home-light.png" width="230" /> | <img src="docs/screenshots/login.png" width="230" /> |
 
 </div>
 
@@ -206,10 +210,9 @@ flutter pub get
 ### 2. Siapkan Supabase
 
 1. Buat project baru di [Supabase Dashboard](https://supabase.com/dashboard).
-2. Buat tabel `profiles`, `destinations`, dan `activities` sesuai [Model Data](#model-data) di atas.
-3. Aktifkan **Row Level Security** agar setiap pengguna hanya bisa mengakses datanya sendiri (`user_id = auth.uid()`).
-4. Buat bucket storage bernama **`destination-memories`** untuk foto kenangan.
-5. Salin **Project URL** dan **anon public key** dari *Project Settings → API* ke [`lib/services/supabase_service.dart`](lib/services/supabase_service.dart).
+2. Buka **SQL Editor**, lalu jalankan [`supabase/schema.sql`](supabase/schema.sql). File ini membuat semua tabel, aturan Row Level Security, hak akses, dan bucket foto `destination-memories`.
+3. Di **Authentication → Sign In / Providers → Email**, matikan **Confirm email**.
+4. Salin **Project URL** dan **anon public key** dari *Project Settings → API* ke [`lib/services/supabase_service.dart`](lib/services/supabase_service.dart).
 
 ### 3. Jalankan
 
@@ -224,11 +227,39 @@ flutter build apk        # APK Android
 ## 🧪 Testing
 
 ```bash
-flutter test                    # unit & widget test
-flutter test integration_test   # integration test end-to-end Sprint 1
+flutter test                                   # unit & widget test
+flutter test integration_test -d windows       # integration test end-to-end
 ```
 
-Hasil pengujian Sprint 1 terdokumentasi di [`TESTING_SPRINT_1.md`](TESTING_SPRINT_1.md) dan [`TESTING_SPRINT_1_FEMALE.md`](TESTING_SPRINT_1_FEMALE.md): **18 skenario**, mulai dari registrasi sampai Budget Insights.
+### Uji end-to-end seluruh fitur
+
+[`integration_test/feature_showcase_test.dart`](integration_test/feature_showcase_test.dart) menjalankan aplikasi sungguhan melawan backend Supabase, mengetuk UI seperti pengguna, memverifikasi hasilnya ke database, dan mengambil screenshot di atas.
+
+| # | Skenario | Hasil |
+| :-: | --- | :-: |
+| 1 | Splash → halaman Login | ✅ |
+| 2 | Register akun + profil (nama, gender, username otomatis) | ✅ |
+| 3 | Service destinasi: buat, things to do, selesaikan, hapus | ✅ |
+| 4 | Login → Home menampilkan Upcoming Plans | ✅ |
+| 5 | Kartu hitung mundur & pengingat (< 24 jam) | ✅ |
+| 6 | Kalender: daftar trip per tanggal + chip "Segera" | ✅ |
+| 7 | Tombol "+" kalender membuka form dengan tanggal terisi | ✅ |
+| 8 | Pencarian tempat OpenStreetMap | ✅ |
+| 9 | Simpan destinasi baru & muncul di kalender | ✅ |
+| 10 | Peta: pin destinasi + kartu saat pin diketuk | ✅ |
+| 11 | Detail destinasi + tombol Bagikan | ✅ |
+| 12 | Centang things to do (tersimpan di Supabase) | ✅ |
+| 13 | Selesaikan trip: status, rating ⭐ & catatan kenangan | ✅ |
+| 14 | History menampilkan trip selesai | ✅ |
+| 15 | Halaman Settings | ✅ |
+| 16 | Budget Insights: total & grafik | ✅ |
+| 17 | Halaman Profil | ✅ |
+| 18 | Ganti tema Light / Dark / System | ✅ |
+| 19 | Logout kembali ke Login | ✅ |
+
+```bash
+flutter test integration_test/feature_showcase_test.dart -d windows   --dart-define=SHOT_DIR=<path-absolut>/docs/screenshots
+```
 
 ---
 

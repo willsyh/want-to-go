@@ -20,8 +20,8 @@ class SupabaseService {
   //         Supabase Dashboard → Project → Settings → API
   //           • Project URL  → paste as _supabaseUrl
   //           • anon public  → paste as _supabaseAnonKey
-  static const String _supabaseUrl = 'https://oiiyoambxzmsovvaqpmm.supabase.co';
-  static const String _supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9paXlvYW1ieHptc292dmFxcG1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5NTgwMTcsImV4cCI6MjA5NzUzNDAxN30.04wJ0jKjug-ya8L-MnyizeyrM385RI5h6yvJoSNCxC0';
+  static const String _supabaseUrl = 'https://fopggdmmqfhwlkocfvot.supabase.co';
+  static const String _supabaseAnonKey = 'sb_publishable_3WJPR5AzXFGM6dX5JfBnDA_iSdgW1Xe';
 
   // ── Initialisation ────────────────────────────────────────────────────────
   /// Initialises the Supabase client.
